@@ -7,6 +7,11 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from toolsonar.cost import (
+    DEFAULT_CALLS_PER_DAY,
+    DEFAULT_MODEL,
+    estimate_monthly_cost,
+)
 from toolsonar.engine import (
     format_routing_markdown,
     generate_snapshot,
@@ -53,11 +58,24 @@ def cmd_xray(
         Path,
         typer.Argument(help="Path to toolsonar snapshot JSON."),
     ],
+    model: Annotated[
+        str,
+        typer.Option("--model", "-m", help="Model pricing tier for monthly cost estimate."),
+    ] = DEFAULT_MODEL,
+    calls_per_day: Annotated[
+        int,
+        typer.Option(
+            "--calls-per-day",
+            help="Estimated API calls per day for monthly cost estimate.",
+        ),
+    ] = DEFAULT_CALLS_PER_DAY,
 ) -> None:
     """Print per-tool schema token cost using offline tokenizer."""
     console.print(f"[bold cyan]Running Token X-ray on {snapshot_file}...[/bold cyan]")
     try:
         results = xray_snapshot(snapshot_file)
+        # Validate pricing inputs even when the snapshot has zero tools.
+        estimate_monthly_cost(0, calls_per_day, model)
     except Exception as exc:
         err_console.print(f"[bold red]Error running X-ray:[/bold red] {exc}")
         raise typer.Exit(code=1) from exc
@@ -65,19 +83,32 @@ def cmd_xray(
     table = Table(title="Tool Schema Token X-ray")
     table.add_column("Tool Name", style="cyan", no_wrap=True)
     table.add_column("Token Cost", justify="right", style="magenta")
+    table.add_column("Est. Monthly Cost", justify="right", style="green")
     table.add_column("Description Preview", style="dim")
 
     total_tokens = 0
     for item in results:
         total_tokens += item["tokens"]
+        monthly_cost = estimate_monthly_cost(item["tokens"], calls_per_day, model)
         desc = item["description"]
         preview = desc[:60] + ("..." if len(desc) > 60 else "")
-        table.add_row(item["name"], str(item["tokens"]), preview)
+        table.add_row(
+            item["name"],
+            str(item["tokens"]),
+            f"${monthly_cost:,.2f}",
+            preview,
+        )
 
+    total_monthly_cost = estimate_monthly_cost(total_tokens, calls_per_day, model)
     console.print(table)
     console.print(
         f"\n[bold]Total Context Footprint:[/bold] "
         f"[magenta]{total_tokens} tokens[/magenta] across {len(results)} tools."
+    )
+    console.print(
+        f"[bold]Estimated Monthly Cost:[/bold] "
+        f"[green]${total_monthly_cost:,.2f}[/green] "
+        f"for '{model}' at {calls_per_day} calls/day (30 days)."
     )
 
 
