@@ -81,6 +81,8 @@ jobs:
 
 To enforce the gates in CI, add `--fail-on-soup` to `toolsonar scan` and `--fail-on-regression` to `toolsonar test`. The bundled `examples/demo_v2.json` intentionally introduces a routing regression, so those strict flags will exit non-zero against the demo fixture.
 
+> **Upcoming workflow extensions:** once `toolsonar optimize` (zero-flip schema shrinking) and the offline cost estimator in `toolsonar xray` are available, add an optimization step after `snapshot` and read the estimated monthly spend directly from the X-ray table. The recipe above intentionally stays limited to commands that run cleanly offline against `examples/` today.
+
 ### Reproducible local run
 
 Every command in this walkthrough runs offline against the bundled `examples/` files:
