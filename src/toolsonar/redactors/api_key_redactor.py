@@ -9,10 +9,12 @@ _GENERIC_KEY_PATTERN = re.compile(
     r"(api[_-]?key\s*[:=]\s*['\"]?[a-zA-Z0-9\-_]{16,}['\"]?)",
     flags=re.IGNORECASE,
 )
-# Match standalone 12-digit Aadhaar-format IDs. The lookbehind/lookahead avoid
-# consuming four-character groups inside spaced IBANs before the PII redactor runs.
+# Match standalone 12-digit Aadhaar-format IDs while skipping groups that are
+# part of a spaced IBAN, which the EU/US PII redactor handles as one value.
 _AADHAAR_PATTERN = re.compile(
-    r"(?<![A-Z0-9]{4} )\b\d{4}\s?\d{4}\s?\d{4}\b(?!\s?\d)"
+    r"(?<![A-Za-z]{2}\d{2} )"
+    r"(?<![A-Za-z]{2}\d{2} [A-Za-z0-9]{4} )"
+    r"\b\d{4}\s?\d{4}\s?\d{4}\b(?!\s?\d)"
 )
 
 
