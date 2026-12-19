@@ -27,6 +27,8 @@ def test_fintech_snapshot_scrubs_synthetic_secrets_and_pii(tmp_path: Path) -> No
     serialized = output_path.read_text(encoding="utf-8")
 
     assert "sk_live_synthetic_fintech_0001" not in serialized
+    assert "_fintech_0001" not in serialized
+    assert "synthetic_fintech" not in serialized
     assert "Aadhaar 1234 5678 9012" not in serialized
     assert "SyntheticFintechKey1234567890" not in serialized
     assert "[REDACTED_API_KEY]" in serialized
