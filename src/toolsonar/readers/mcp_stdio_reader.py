@@ -104,6 +104,11 @@ def _read_response(
         if message.get("id") != request_id:
             # Ignore unrelated notifications while waiting for our response.
             continue
+        if message.get("jsonrpc") != "2.0":
+            raise ValueError(
+                f"Malformed JSON-RPC response from MCP server during '{method}': "
+                f"expected \"jsonrpc\": \"2.0\", got {message.get('jsonrpc')!r}"
+            )
         error = message.get("error")
         if error is not None:
             if isinstance(error, dict):

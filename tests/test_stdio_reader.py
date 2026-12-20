@@ -97,6 +97,29 @@ def test_capture_mcp_stdio_malformed_json_raises_clear_error(tmp_path: Path) -> 
         capture_mcp_stdio(_command(script), timeout=2.0)
 
 
+@pytest.mark.parametrize(
+    ("version_field", "expected"),
+    [
+        ("", "got None"),
+        ("'jsonrpc': '1.0', ", "got '1.0'"),
+    ],
+)
+def test_capture_mcp_stdio_rejects_missing_or_invalid_jsonrpc_version(
+    tmp_path: Path, version_field: str, expected: str
+) -> None:
+    script = _write_server(
+        tmp_path,
+        "import json, sys\n"
+        "line = sys.stdin.readline()\n"
+        "message = json.loads(line)\n"
+        f"print(json.dumps({{{version_field}'id': message['id'],\n"
+        "                  'result': {'tools': []}}), flush=True)\n",
+    )
+
+    with pytest.raises(ValueError, match=f"jsonrpc.*2.0.*{expected}"):
+        capture_mcp_stdio(_command(script), timeout=2.0)
+
+
 def test_capture_mcp_stdio_jsonrpc_error_surfaces_method(tmp_path: Path) -> None:
     script = _write_server(
         tmp_path,
